@@ -41,7 +41,16 @@ class Loan(models.Model):
 
     @property
     def amount_paid(self):
-        return self.payments.aggregate(total=models.Sum('amount'))['total'] or Decimal('0.00')
+        existing = self.payments.aggregate(total=models.Sum('amount'))['total'] or Decimal('0.00')
+        # Member payments count toward the fine only after the library verifies them.
+        try:
+            from payments.models import PaymentTransaction
+            member_paid = PaymentTransaction.objects.filter(
+                loan=self, status=PaymentTransaction.PAID
+            ).aggregate(total=models.Sum('amount'))['total'] or Decimal('0.00')
+        except (LookupError, ImportError):
+            member_paid = Decimal('0.00')
+        return existing + member_paid
 
     @property
     def outstanding_fine(self):

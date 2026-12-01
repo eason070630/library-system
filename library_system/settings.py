@@ -61,6 +61,8 @@ INSTALLED_APPS = [
     "accounts",
     "appointments",
     "borrowing",
+    "payments",
+    "delivery",
     "cloudinary_storage",
     "cloudinary",
 ]

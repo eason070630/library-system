@@ -21,6 +21,12 @@ RIGHT_GROUPS = [
         ('borrowing.view', 'View active loans, borrowing history and fine reports'),
         ('borrowing.manage', 'Checkout, renew and return books; record fine payments'),
     ]),
+    ('Payment Management', [
+        ('payments.manage', 'Verify member payments and manage payment records'),
+    ]),
+    ('Delivery Management', [
+        ('delivery.manage', 'Manage member book delivery requests and statuses'),
+    ]),
     ('Administration', [
         ('accounts.manage', 'Manage accounts, roles and permissions'),
         ('audit.view', 'View the system audit log'),
@@ -32,7 +38,7 @@ DEFAULT_ROLES = [
     ('Administrator', 'Full access to every module', ALL_CODES),
     ('Librarian', 'Manages members, books, categories, borrowing and appointments',
      ['members.view', 'members.manage', 'categories.view', 'categories.manage',
-      'appointments.view', 'appointments.manage', 'borrowing.view', 'borrowing.manage', 'audit.view']),
+      'appointments.view', 'appointments.manage', 'borrowing.view', 'borrowing.manage', 'payments.manage', 'delivery.manage', 'audit.view']),
     ('Assistant', 'Front desk: views records and handles appointments',
      ['members.view', 'categories.view', 'appointments.view', 'appointments.manage', 'borrowing.view']),
 ]
@@ -46,6 +52,8 @@ VIEW_PAGES = {
     'categories': {'list', 'books'},
     'appointments': {'upcoming'},
     'borrowing': {'active_loans', 'history', 'fine_report', 'my_loans'},
+    'payments': {'outstanding', 'history', 'receipt'},
+    'delivery': {'tracking', 'addresses'},
 }
 PUBLIC_ACCOUNT_PAGES = {'login', 'register', 'forgot', 'reset', 'setup'}
 SELF_SERVICE_PAGES = {
@@ -69,10 +77,19 @@ def required_right(app_name, url_name):
 
     if app_name == 'members' and url_name == 'profile':
         return None
+    if app_name == 'payments' and url_name in {'outstanding', 'make_payment', 'history', 'receipt', 'cancel'}:
+        return None
+    if app_name == 'delivery' and url_name in {'tracking', 'request', 'addresses', 'address_add', 'address_edit', 'address_delete', 'cancel'}:
+        return None
     
     # Allow logged-in members to access the appointment booking page.
     if app_name == 'appointments' and url_name == 'schedule':
         return None
+
+    if app_name == 'payments':
+        return 'payments.manage'
+    if app_name == 'delivery':
+        return 'delivery.manage'
 
     if app_name in VIEW_PAGES:
         return (

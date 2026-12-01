@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} · Library System{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7"><div class="card"><div class="card-header fw-semibold">{{ title }}</div><div class="card-body"><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Save Address</button> <a class="btn btn-outline-secondary" href="{% url 'delivery:addresses' %}">Cancel</a></form></div></div></div></div>
+{% endblock %}

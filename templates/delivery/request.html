@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}Request Book Delivery · Library System{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7"><div class="card"><div class="card-header fw-semibold">Request Book Delivery</div><div class="card-body"><p class="text-muted">Choose one of your currently borrowed books and a saved delivery address. The library will process the request and update its delivery status.</p>{% if not form.fields.address.queryset.exists %}<div class="alert alert-warning">Please <a href="{% url 'delivery:address_add' %}">add a delivery address</a> first.</div>{% endif %}<form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary" {% if not form.fields.address.queryset.exists %}disabled{% endif %}>Submit Delivery Request</button> <a class="btn btn-outline-secondary" href="{% url 'delivery:tracking' %}">Cancel</a></form></div></div></div></div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}Make Payment · Library System{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7"><div class="card"><div class="card-header fw-semibold">Make Fine Payment</div><div class="card-body"><p class="text-muted">Select the fine you want to pay and choose a payment method. The payment will remain pending until verified by library staff. A receipt is generated after confirmation.</p><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary" type="submit">Submit Payment</button> <a class="btn btn-outline-secondary" href="{% url 'payments:outstanding' %}">Back</a></form></div></div></div></div>
+{% endblock %}
