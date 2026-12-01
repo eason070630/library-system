@@ -514,3 +514,153 @@ body { background: #f4f6fb; }
         grid-template-columns: 1fr;
     }
 }
+
+/* =========================================
+   PROFESSIONAL LIBRARY NAVBAR
+========================================= */
+
+.app-nav {
+    background: linear-gradient(110deg, #172d4d, #294b78);
+    min-height: 72px;
+    padding: 10px 0;
+    box-shadow: 0 4px 16px rgba(20, 40, 70, 0.18);
+    position: relative;
+    z-index: 1050;
+}
+
+.app-nav .navbar-brand {
+    font-size: 1.35rem;
+    letter-spacing: 0.2px;
+    color: #ffffff;
+    white-space: nowrap;
+    margin-right: 28px;
+}
+
+.app-nav .navbar-brand i {
+    color: #93c5fd;
+}
+
+.app-nav .navbar-nav {
+    gap: 4px;
+}
+
+.app-nav .nav-link {
+    color: #dce7f5 !important;
+    font-size: 0.88rem;
+    font-weight: 500;
+    padding: 10px 12px !important;
+    border-radius: 8px;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+
+.app-nav .nav-link i {
+    margin-right: 5px;
+}
+
+.app-nav .nav-link:hover {
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.app-nav .nav-link.active {
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.16);
+    font-weight: 650;
+    box-shadow: inset 0 -2px 0 #93c5fd;
+}
+
+.app-nav .user-nav-link {
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+/* DROPDOWN MENU */
+
+.app-nav .dropdown-menu {
+    min-width: 230px;
+    padding: 8px;
+    margin-top: 10px;
+    border: 1px solid #e8edf5;
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(20, 40, 70, 0.16);
+    animation: navDropdown 0.18s ease;
+}
+
+.app-nav .dropdown-item {
+    padding: 10px 12px;
+    border-radius: 7px;
+    font-size: 0.88rem;
+    color: #34445c;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+}
+
+.app-nav .dropdown-item i {
+    width: 23px;
+    display: inline-block;
+    color: #5278a8;
+}
+
+.app-nav .dropdown-item:hover {
+    background: #edf4ff;
+    color: #1d4d82;
+}
+
+.app-nav .dropdown-divider {
+    border-color: #e8edf5;
+}
+
+.app-nav .dropdown-header {
+    color: #8996a8;
+    font-size: 0.70rem;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    padding: 9px 12px 5px;
+}
+
+@keyframes navDropdown {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* MOBILE NAVBAR */
+
+@media (max-width: 1199.98px) {
+    .app-nav .navbar-collapse {
+        background: #1d385c;
+        margin-top: 12px;
+        padding: 12px;
+        border-radius: 12px;
+        max-height: 75vh;
+        overflow-y: auto;
+    }
+
+    .app-nav .navbar-nav {
+        align-items: stretch !important;
+        gap: 4px;
+    }
+
+    .app-nav .nav-link {
+        padding: 11px 14px !important;
+    }
+
+    .app-nav .dropdown-menu {
+        margin: 5px 0 8px;
+        box-shadow: none;
+        border: 0;
+        background: #f8faff;
+    }
+}
+
+@media (min-width: 1200px) {
+    .app-nav .dropdown:hover > .dropdown-menu {
+        display: block;
+    }
+}
