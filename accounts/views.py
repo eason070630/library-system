@@ -113,9 +113,18 @@ def emergency_recovery(request):
         return HttpResponseNotFound()
 
     # Disable recovery permanently after the first successful use.
-    if AuditLog.objects.filter(
+    recovery_used = AuditLog.objects.filter(
         action='emergency_admin_recovery_used'
-    ).exists():
+    ).exists()
+
+    logger.warning(
+        "Emergency recovery check: DEBUG=%s, TOKEN_CONFIGURED=%s, RECOVERY_USED=%s",
+        settings.DEBUG,
+        bool(expected_token),
+        recovery_used
+    )
+
+    if recovery_used:
         return HttpResponseNotFound()
     if request.method == 'POST':
         expected_token = getattr(settings, 'ADMIN_RECOVERY_TOKEN', '')
