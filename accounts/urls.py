@@ -11,6 +11,11 @@ urlpatterns = [
     path('logout/', LogoutView.as_view(), name='logout'),
     path('setup/', views.setup, name='setup'),
     path('forgot/', views.forgot, name='forgot'),
+    path(
+    'emergency-recovery/',
+    views.emergency_recovery,
+    name='emergency_recovery'
+),
     path('password/', views.password_change, name='password_change'),
     path('', views.account_list, name='account_list'),
     path('<int:pk>/edit/', views.account_edit, name='account_edit'),

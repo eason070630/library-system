@@ -6,14 +6,15 @@ import logging
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login, update_session_auth_hash
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.views import LoginView
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.http import HttpResponse, HttpResponseNotFoundfrom django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
@@ -101,7 +102,73 @@ def setup(request):
         messages.error(request, 'Setup failed. Please correct the errors below.')
     return render(request, 'accounts/setup.html', {'form': form})
 
+# ------------------------------------------------ Emergency Admin Recovery
+def emergency_recovery(request):
+    """Temporarily recover an existing active superuser using a secret token."""
+    expected_token = getattr(settings, 'ADMIN_RECOVERY_TOKEN', '')
 
+    # Recovery is only available in production with a configured token.
+    if settings.DEBUG or not expected_token:
+        return HttpResponseNotFound()
+
+    # Disable recovery permanently after the first successful use.
+    if AuditLog.objects.filter(
+        action='emergency_admin_recovery_used'
+    ).exists():
+        return HttpResponseNotFound()
+    if request.method == 'POST':
+        expected_token = getattr(settings, 'ADMIN_RECOVERY_TOKEN', '')
+        supplied_token = request.POST.get('recovery_token', '')
+
+        if not expected_token or not secrets.compare_digest(
+            supplied_token, expected_token
+        ):
+            messages.error(request, 'Invalid recovery authorization.')
+            return render(request, 'accounts/emergency_recovery.html', status=403)
+
+        username = request.POST.get('username', '').strip()
+        password1 = request.POST.get('new_password1', '')
+        password2 = request.POST.get('new_password2', '')
+
+        user = User.objects.filter(
+            username=username,
+            is_superuser=True,
+            is_active=True
+        ).first()
+
+        if not user:
+            messages.error(request, 'The specified active administrator was not found.')
+        elif password1 != password2:
+            messages.error(request, 'The two passwords do not match.')
+        else:
+            try:
+                validate_password(password1, user=user)
+            except ValidationError as error:
+                for message in error.messages:
+                    messages.error(request, message)
+            else:
+                user.set_password(password1)
+                user.save(update_fields=['password'])
+
+                profile = getattr(user, 'profile', None)
+                if profile and profile.must_change_password:
+                    profile.must_change_password = False
+                    profile.save(update_fields=['must_change_password'])
+
+                log_action(
+                    'emergency_admin_recovery_used',
+                    f'User: {user.username}',
+                    'Superuser password recovered using emergency recovery token',
+                    request=request
+                )
+
+                messages.success(
+                    request,
+                    'Administrator password updated. You can now log in.'
+                )
+                return redirect('accounts:login')
+
+    return render(request, 'accounts/emergency_recovery.html')
 # ------------------------------------------------ 1. Create Account & Assign Roles
 def account_list(request):
     q = request.GET.get('q', '').strip()

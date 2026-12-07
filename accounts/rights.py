@@ -55,7 +55,14 @@ VIEW_PAGES = {
     'payments': {'outstanding', 'history', 'receipt'},
     'delivery': {'tracking', 'addresses'},
 }
-PUBLIC_ACCOUNT_PAGES = {'login', 'register', 'forgot', 'reset', 'setup'}
+PUBLIC_ACCOUNT_PAGES = {
+    'login',
+    'register',
+    'forgot',
+    'reset',
+    'setup',
+    'emergency_recovery',
+}
 SELF_SERVICE_PAGES = {
     'logout',
     'password_change',

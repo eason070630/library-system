@@ -14,7 +14,7 @@ from pathlib import Path
 import os
 import dj_database_url
 
-
+ADMIN_RECOVERY_TOKEN = os.environ.get('ADMIN_RECOVERY_TOKEN', '')
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 
 EMAIL_HOST = 'smtp.gmail.com'
