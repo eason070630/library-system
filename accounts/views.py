@@ -1,6 +1,7 @@
 import csv
 import secrets
 import string
+import logging
 
 from django.conf import settings
 from django.contrib import messages
@@ -24,6 +25,9 @@ from .forms import (AccountEditForm, ChangePasswordForm, ForgotForm,
 from .models import AccessRight, AuditLog, Role, UserProfile
 from .rights import PROTECTED_ROLE, is_admin
 
+
+
+logger = logging.getLogger(__name__)
 User = get_user_model()
 
 
@@ -217,56 +221,16 @@ def account_reset_password(request, pk):
     return redirect('accounts:account_list')
 
 
+
+
 def forgot(request):
-    """Self-service recovery: a time-limited reset link is e-mailed (printed in the terminal)."""
-    form = ForgotForm(request.POST if request.method == 'POST' else None)
-    done, demo_link = False, None
-    if request.method == 'POST' and form.is_valid():
-        ident = form.cleaned_data['identifier'].strip()
-        user = User.objects.filter(is_active=True).filter(Q(username__iexact=ident) | Q(email__iexact=ident)).first()
-        if user:
-            uid = urlsafe_base64_encode(force_bytes(user.pk))
-            link = request.build_absolute_uri(reverse('accounts:reset', args=[uid, default_token_generator.make_token(user)]))
-            body = (f'Hello {user.first_name or user.username},\n\nUse this link to reset your library account '
-                    f'password (valid for 1 hour):\n{link}\n\nIf you did not ask for this, ignore this e-mail.')
-            try:
-                if user.email:
-                    send_mail('Library System password reset', body, 'library@localhost', [user.email])
-            except Exception:
-                pass  # no mail server configured: the link is still available in demo mode below
-            log_action('password_reset_request', f'User: {user.username}', request=request, user=user)
-            if settings.DEBUG:
-                demo_link = link
-        done = True
-    return render(request, 'accounts/forgot.html', {'form': form, 'done': done, 'demo_link': demo_link})
+    """Password recovery is handled by the librarian."""
+    return render(request, 'accounts/forgot.html')
 
 
-def _user_from_token(uidb64, token):
-    try:
-        user = User.objects.get(pk=urlsafe_base64_decode(uidb64).decode(), is_active=True)
-    except (User.DoesNotExist, ValueError, TypeError, OverflowError):
-        return None
-    return user if default_token_generator.check_token(user, token) else None
 
 
-def reset(request, uidb64, token):
-    user = _user_from_token(uidb64, token)
-    if user is None:
-        return render(request, 'accounts/reset_invalid.html', status=400)
-    form = NewPasswordForm(user, request.POST if request.method == 'POST' else None)
-    if request.method == 'POST':
-        if form.is_valid():
-            user.set_password(form.cleaned_data['new_password1'])
-            user.save()
-            profile = getattr(user, 'profile', None)
-            if profile and profile.must_change_password:
-                profile.must_change_password = False
-                profile.save()
-            log_action('password_reset', f'User: {user.username}', 'Reset via recovery link', request=request, user=user)
-            messages.success(request, 'Your password has been reset. Please log in with the new password.')
-            return redirect('accounts:login')
-        messages.error(request, 'Could not reset the password. Please correct the errors below.')
-    return render(request, 'accounts/reset.html', {'form': form})
+
 
 
 def password_change(request):

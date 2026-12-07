@@ -1,3 +1,13 @@
+"""
+Module: Delivery Management
+Developer: Tung Chee Hinz
+Responsibilities:
+- Delivery Details Report
+- Delivery Tracking
+- Delivery Cancellation
+- Admin Delivery Updates
+"""
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render

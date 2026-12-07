@@ -1,3 +1,13 @@
+"""
+Module: Payment Management
+Developer: Tung Chee Hinz
+Responsibilities:
+- Payment Receipt
+- Payment Options
+- Payment Cancellation
+- Payment History
+"""
+
 from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required

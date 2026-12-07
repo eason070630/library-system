@@ -1,3 +1,14 @@
+"""
+Module: Member Management
+Developer: Chew Yi Sheng
+Responsibilities:
+- Member Information
+- Member Registration
+- Member Profile
+- Member Management
+"""
+from accounts.views import temp_password
+from accounts.audit import log_action
 from django.contrib import messages
 from django.db.models import Count, Q
 from django.db import transaction
@@ -153,7 +164,47 @@ def member_reactivate(request, pk):
         member.save(update_fields=['status'])
         messages.success(request, f'Account of "{member.name}" has been reactivated.')
     return redirect('members:list')
+@require_POST
+@login_required
+def member_reset_password(request, pk):
+    """Admin resets a member's login password."""
+    if not has_right(request.user, 'members.manage'):
+        messages.error(request, 'You do not have permission to reset passwords.')
+        return redirect('members:list')
 
+    member = get_object_or_404(Member.objects.select_related('user'), pk=pk)
+
+    if not member.user:
+        messages.error(request, 'This member does not have a login account.')
+        return redirect('members:list')
+
+    user = member.user
+    pw = temp_password()
+
+    user.set_password(pw)
+    user.save()
+
+    profile = getattr(user, 'profile', None)
+    if profile:
+        profile.must_change_password = True
+        profile.save()
+
+    log_action(
+        'password_reset',
+        f'User: {user.username}',
+        'Password reset by administrator from Manage Members',
+        request=request,
+        user=request.user
+    )
+
+    messages.success(
+        request,
+        f'Password of "{member.name}" reset successfully. '
+        f'Temporary Password: {pw}. '
+        'The member must change this password at next login.'
+    )
+
+    return redirect('members:list')
 
 def member_delete(request, pk):
     """Delete Member: only allowed for inactive members with no loan records."""

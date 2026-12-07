@@ -1,3 +1,12 @@
+"""
+Module: Borrowing Management
+Developer: Samuel Chong Ka Yoong
+Responsibilities:
+- Borrowing Records
+- Return Records
+- Fine Management
+"""
+
 from datetime import timedelta
 from decimal import Decimal
 from django.contrib import messages

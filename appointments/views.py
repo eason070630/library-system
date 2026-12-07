@@ -1,3 +1,12 @@
+"""
+Module: Appointment Management
+Developer: Leong Yu Heng
+Responsibilities:
+- Appointment Records
+- Library Administration
+- User Account Management
+"""
+
 from datetime import timedelta
 import csv
 

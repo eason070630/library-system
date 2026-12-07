@@ -11,6 +11,7 @@ urlpatterns = [
     path('<int:pk>/history/', views.member_history, name='history'),
     path('<int:pk>/deactivate/', views.member_deactivate, name='deactivate'),
     path('<int:pk>/reactivate/', views.member_reactivate, name='reactivate'),
+    path('<int:pk>/reset-password/', views.member_reset_password, name='reset_password'),
     path('<int:pk>/delete/', views.member_delete, name='delete'),
     path('profile/', views.member_profile, name='profile'),
 ]
