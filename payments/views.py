@@ -7,7 +7,7 @@ Responsibilities:
 - Payment Cancellation
 - Payment History
 """
-
+from delivery.models import DeliveryPayment
 from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -60,11 +60,71 @@ def make_payment(request):
     return render(request, 'payments/make_payment.html', {'form': form})
 
 
+
+
 @login_required
 def history(request):
     member = _member(request)
-    payments = PaymentTransaction.objects.filter(member=member).select_related('loan__book', 'verified_by')
-    return render(request, 'payments/history.html', {'payments': payments})
+
+    # Overdue Fine Payments
+    fine_payments = PaymentTransaction.objects.filter(
+        member=member
+    ).select_related(
+        'loan__book',
+        'verified_by'
+    )
+
+    # Delivery Payments
+    delivery_payments = DeliveryPayment.objects.filter(
+        delivery__member=member
+    ).select_related(
+        'delivery__loan__book'
+    )
+
+    payment_records = []
+
+    for p in fine_payments:
+        payment_records.append({
+            'type': 'Overdue Fine',
+            'reference': p.receipt_number or f'Fine #{p.pk}',
+            'book_title': p.loan.book.title,
+            'amount': p.amount,
+            'method': p.get_method_display(),
+            'created_at': p.created_at,
+            'status': p.status,
+            'status_display': p.get_status_display(),
+            'payment_id': p.pk,
+            'can_receipt': p.status == PaymentTransaction.PAID,
+            'can_cancel': p.status == PaymentTransaction.PENDING,
+        })
+
+    for p in delivery_payments:
+        payment_records.append({
+            'type': 'Delivery',
+            'reference': p.delivery.tracking_number or f'Delivery #{p.delivery.pk}',
+            'book_title': p.delivery.loan.book.title,
+            'amount': p.amount,
+            'method': p.get_payment_method_display(),
+            'created_at': p.created_at,
+            'status': p.payment_status,
+            'status_display': p.get_payment_status_display(),
+            'payment_id': None,
+            'can_receipt': False,
+            'can_cancel': False,
+        })
+
+    payment_records.sort(
+        key=lambda p: p['created_at'],
+        reverse=True
+    )
+
+    return render(
+        request,
+        'payments/history.html',
+        {'payments': payment_records}
+    )
+
+
 
 
 @login_required

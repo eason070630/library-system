@@ -1,6 +1,100 @@
+
 {% extends 'base.html' %}
 {% block title %}Payment History · Library System{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3"><div><h1 class="h3">My Payment History</h1><p class="text-muted mb-0">View your payment requests, statuses and receipts.</p></div><a class="btn btn-primary" href="{% url 'payments:outstanding' %}">Outstanding Fines</a></div>
-<div class="card"><div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Payment</th><th>Book</th><th>Amount</th><th>Method</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody>{% for p in payments %}<tr><td>#{{ p.pk }}</td><td>{{ p.loan.book.title }}</td><td>RM {{ p.amount|floatformat:2 }}</td><td>{{ p.get_method_display }}</td><td>{{ p.created_at|date:'d M Y, H:i' }}</td><td><span class="badge text-bg-{% if p.status == 'paid' %}success{% elif p.status == 'pending' %}warning{% elif p.status == 'failed' %}danger{% else %}secondary{% endif %}">{{ p.get_status_display }}</span></td><td>{% if p.status == 'paid' %}<a class="btn btn-sm btn-outline-success" href="{% url 'payments:receipt' p.pk %}">Receipt</a>{% elif p.status == 'pending' %}<form method="post" action="{% url 'payments:cancel' p.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit" onclick="return confirm('Cancel this pending payment?')">Cancel</button></form>{% else %}—{% endif %}</td></tr>{% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No payment records yet.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3">My Payment History</h1>
+        <p class="text-muted mb-0">
+            View your overdue fine and delivery payment records.
+        </p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'payments:outstanding' %}">
+        Outstanding Fines
+    </a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Payment Type</th>
+                    <th>Reference</th>
+                    <th>Book</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for p in payments %}
+                <tr>
+                    <td>
+                        {% if p.type == 'Overdue Fine' %}
+                            <span class="badge text-bg-info">
+                                Overdue Fine
+                            </span>
+                        {% else %}
+                            <span class="badge text-bg-primary">
+                                Delivery
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <td>{{ p.reference }}</td>
+
+                    <td>{{ p.book_title }}</td>
+
+                    <td>RM {{ p.amount|floatformat:2 }}</td>
+
+                    <td>{{ p.method }}</td>
+
+                    <td>{{ p.created_at|date:'d M Y, H:i' }}</td>
+
+                    <td>
+                        <span class="badge text-bg-{% if p.status == 'paid' %}success{% elif p.status == 'pending' %}warning{% elif p.status == 'failed' %}danger{% else %}secondary{% endif %}">
+                            {{ p.status_display }}
+                        </span>
+                    </td>
+
+                    <td>
+                        {% if p.can_receipt %}
+                            <a class="btn btn-sm btn-outline-success"
+                               href="{% url 'payments:receipt' p.payment_id %}">
+                                Receipt
+                            </a>
+
+                        {% elif p.can_cancel %}
+                            <form method="post"
+                                  action="{% url 'payments:cancel' p.payment_id %}"
+                                  class="d-inline">
+                                {% csrf_token %}
+                                <button class="btn btn-sm btn-outline-danger"
+                                        type="submit"
+                                        onclick="return confirm('Cancel this pending payment?')">
+                                    Cancel
+                                </button>
+                            </form>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                </tr>
+
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">
+                        No payment records yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
 {% endblock %}
