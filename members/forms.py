@@ -10,7 +10,7 @@ from library_system.formstyle import BootstrapFormMixin
 from .models import Member, MembershipType
 
 NAME_RE = re.compile(r"^[A-Za-z][A-Za-z\s'\-\.@/]*$")
-PHONE_RE = re.compile(r'^(?:\+?60|0)1\d{8,9}$')
+PHONE_RE = re.compile(r'^01\d{8,9}$')
 
 User = get_user_model()
 
@@ -35,7 +35,13 @@ class MemberForm(BootstrapFormMixin, forms.ModelForm):
             'name', 'email', 'phone', 'address', 'membership_type'
         ]
         widgets = {
-            'address': forms.Textarea(attrs={'rows': 3})
+            'address': forms.Textarea(attrs={'rows': 3}),
+            'phone': forms.TextInput(attrs={
+                'inputmode': 'numeric',
+                'pattern': '[0-9]*',
+                'maxlength': '11',
+                'placeholder': 'e.g. 0123456789'
+            })
         }
         labels = {
             'membership_type': 'Membership tier'
@@ -67,7 +73,7 @@ class MemberForm(BootstrapFormMixin, forms.ModelForm):
                 'Name must be at least 2 characters.'
             )
 
-        if not NAME_RE.match(name):
+        if not NAME_RE.fullmatch(name):
             raise forms.ValidationError(
                 'Name may only contain letters and spaces.'
             )
@@ -100,11 +106,11 @@ class MemberForm(BootstrapFormMixin, forms.ModelForm):
         return email
 
     def clean_phone(self):
-        phone = re.sub(r'[\s\-]', '', self.cleaned_data['phone'])
+        phone = self.cleaned_data['phone'].strip()
 
-        if not PHONE_RE.match(phone):
+        if not PHONE_RE.fullmatch(phone):
             raise forms.ValidationError(
-                'Enter a valid Malaysian mobile number, e.g. 0123456789 or +60123456789.'
+                'Enter a valid Malaysian mobile number using digits only, e.g. 0123456789.'
             )
 
         return phone
@@ -145,10 +151,18 @@ class MemberProfileForm(BootstrapFormMixin, forms.ModelForm):
 
     class Meta:
         model = Member
-        fields = ['email', 'membership_type']
+        fields = ['email', 'phone']
+        widgets = {
+            'phone': forms.TextInput(attrs={
+                'inputmode': 'numeric',
+                'pattern': '[0-9]*',
+                'maxlength': '11',
+                'placeholder': 'e.g. 0123456789'
+            })
+        }
         labels = {
             'email': 'Email',
-            'membership_type': 'Membership Type',
+            'phone': 'Phone number',
         }
 
     def __init__(self, *args, **kwargs):
@@ -156,8 +170,6 @@ class MemberProfileForm(BootstrapFormMixin, forms.ModelForm):
 
         if self.instance and self.instance.pk and self.instance.user_id:
             self.fields['username'].initial = self.instance.user.username
-
-        self.fields['membership_type'].queryset = MembershipType.objects.all()
 
     def clean_username(self):
         username = self.cleaned_data['username'].strip()
@@ -198,3 +210,13 @@ class MemberProfileForm(BootstrapFormMixin, forms.ModelForm):
             )
 
         return email
+
+    def clean_phone(self):
+        phone = self.cleaned_data['phone'].strip()
+
+        if not PHONE_RE.fullmatch(phone):
+            raise forms.ValidationError(
+                'Enter a valid Malaysian mobile number using digits only, e.g. 0123456789.'
+            )
+
+        return phone

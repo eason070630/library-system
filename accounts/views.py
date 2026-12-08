@@ -60,26 +60,67 @@ class AppLoginView(LoginView):
         return ctx
 
 
+
 def register(request):
     """Public self-service registration: create login credentials and a library member."""
     if request.user.is_authenticated:
         return redirect('dashboard')
-    form = PublicRegistrationForm(request.POST if request.method == 'POST' else None)
+
+    form = PublicRegistrationForm(
+        request.POST if request.method == 'POST' else None
+    )
+
     if request.method == 'POST' and form.is_valid():
         d = form.cleaned_data
+
+        from members.models import Member, MembershipType
+
+        # Automatically assign the Basic membership tier.
+        basic_membership = MembershipType.objects.filter(
+            name__iexact='Basic'
+        ).first()
+
+        if not basic_membership:
+            messages.error(
+                request,
+                'Registration is currently unavailable because the Basic membership tier has not been configured. Please contact the administrator.'
+            )
+            return render(request, 'accounts/register.html', {'form': form})
+
         with transaction.atomic():
             user = User.objects.create_user(
-                username=d['username'], email=d['email'], password=d['password1'],
-                first_name=d['full_name'])
-            from members.models import Member
+                username=d['username'],
+                email=d['email'],
+                password=d['password1'],
+                first_name=d['full_name']
+            )
+
             Member.objects.create(
-                user=user, name=d['full_name'], email=d['email'], phone=d['phone'],
-                address=d['address'], membership_type=d['membership_type'])
-        log_action('member_register', f'User: {user.username}',
-                   'Self-service library member registration', request=request, user=user)
-        messages.success(request, 'Registration successful. Please log in with your new username and password.')
+                user=user,
+                name=d['full_name'],
+                email=d['email'],
+                phone=d['phone'],
+                address=d['address'],
+                membership_type=basic_membership
+            )
+
+        log_action(
+            'member_register',
+            f'User: {user.username}',
+            'Self-service library member registration',
+            request=request,
+            user=user
+        )
+
+        messages.success(
+            request,
+            'Registration successful. Please log in with your new username and password.'
+        )
+
         return redirect('accounts:login')
+
     return render(request, 'accounts/register.html', {'form': form})
+
 
 
 def setup(request):

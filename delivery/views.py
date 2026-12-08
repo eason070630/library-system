@@ -115,7 +115,7 @@ def cancel_delivery(request, pk):
         delivery.status = DeliveryRequest.CANCELLED
         delivery.save(update_fields=['status', 'updated_at'])
         log_action('delivery_cancelled', str(delivery.pk), delivery.tracking_number, request=request)
-        messages.success(request, 'Delivery request cancelled.')
+        messages.warning(request, 'Delivery request cancelled.')
     return redirect('delivery:tracking')
 
 
