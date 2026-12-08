@@ -77,3 +77,73 @@ class DeliveryRequest(models.Model):
         if not self.tracking_number:
             self.tracking_number = f'DLV-{timezone.localdate():%Y%m%d}-{self.pk:06d}'
             super().save(update_fields=['tracking_number'])
+
+
+class DeliveryPayment(models.Model):
+    CASH = 'cash'
+    ONLINE_TRANSFER = 'online_transfer'
+
+    PAYMENT_METHOD_CHOICES = [
+        (CASH, 'Cash'),
+        (ONLINE_TRANSFER, 'Online Transfer'),
+    ]
+
+    PENDING = 'pending'
+    PAID = 'paid'
+    FAILED = 'failed'
+
+    PAYMENT_STATUS_CHOICES = [
+        (PENDING, 'Pending'),
+        (PAID, 'Paid'),
+        (FAILED, 'Failed'),
+    ]
+
+    delivery = models.OneToOneField(
+        DeliveryRequest,
+        on_delete=models.PROTECT,
+        related_name='payment'
+    )
+
+    amount = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=5.00
+    )
+
+    payment_method = models.CharField(
+        max_length=20,
+        choices=PAYMENT_METHOD_CHOICES
+    )
+
+    payment_status = models.CharField(
+        max_length=10,
+        choices=PAYMENT_STATUS_CHOICES,
+        default=PENDING
+    )
+
+    transaction_reference = models.CharField(
+        max_length=100,
+        blank=True
+    )
+
+    payment_date = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    received_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='received_delivery_payments'
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'Payment for Delivery #{self.delivery.pk} - RM{self.amount}'

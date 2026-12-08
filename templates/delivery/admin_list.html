@@ -1,6 +1,215 @@
+
 {% extends 'base.html' %}
+
 {% block title %}Manage Deliveries · Library System{% endblock %}
+
 {% block content %}
-<h1 class="h3 mb-3">Delivery Management</h1><form method="get" class="mb-3 d-flex gap-2"><select class="form-select" name="status" style="max-width:260px"><option value="">All statuses</option>{% for value,label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="btn btn-outline-primary">Filter</button></form>
-<div class="card"><div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Tracking</th><th>Member / Book</th><th>Address</th><th>Status</th><th>Update</th></tr></thead><tbody>{% for d in deliveries %}<tr><td>{{ d.tracking_number }}<br><small>{{ d.requested_at|date:'d M Y' }}</small></td><td>{{ d.member.name }}<br><small>{{ d.loan.book.title }}</small></td><td>{{ d.recipient_name }}<br><small>{{ d.full_address }}</small></td><td>{{ d.get_status_display }}</td><td>{% if d.status != 'cancelled' and d.status != 'delivered' %}<form method="post" action="{% url 'delivery:admin_update' d.pk %}">{% csrf_token %}<select name="status" class="form-select form-select-sm mb-1">{% for value,label in statuses %}<option value="{{ value }}" {% if d.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><input name="admin_note" class="form-control form-control-sm mb-1" placeholder="Optional update note" value="{{ d.admin_note }}"><button class="btn btn-sm btn-primary">Update</button></form>{% else %}—{% endif %}</td></tr>{% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No delivery requests.</td></tr>{% endfor %}</tbody></table></div></div>
+
+<h1 class="h3 mb-3">Delivery Management</h1>
+
+<form method="get" class="mb-3 d-flex gap-2">
+    <select class="form-select" name="status" style="max-width:260px">
+        <option value="">All statuses</option>
+        {% for value,label in statuses %}
+        <option value="{{ value }}" {% if status == value %}selected{% endif %}>
+            {{ label }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <button class="btn btn-outline-primary">Filter</button>
+</form>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+
+            <thead>
+                <tr>
+                    <th>Tracking</th>
+                    <th>Member / Book</th>
+                    <th>Address</th>
+                    <th>Delivery Status</th>
+                    <th>Payment Information</th>
+                    <th>Delivery Update</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for d in deliveries %}
+
+                <tr>
+
+                    <!-- Tracking -->
+                    <td>
+                        <strong>{{ d.tracking_number }}</strong>
+                        <br>
+                        <small class="text-muted">
+                            {{ d.requested_at|date:'d M Y' }}
+                        </small>
+                    </td>
+
+                    <!-- Member / Book -->
+                    <td>
+                        {{ d.member.name }}
+                        <br>
+                        <small class="text-muted">
+                            {{ d.loan.book.title }}
+                        </small>
+                    </td>
+
+                    <!-- Address -->
+                    <td>
+                        {{ d.recipient_name }}
+                        <br>
+                        <small class="text-muted">
+                            {{ d.full_address }}
+                        </small>
+                    </td>
+
+                    <!-- Delivery Status -->
+                    <td>
+                        <span class="badge text-bg-{% if d.status == 'delivered' %}success{% elif d.status == 'cancelled' %}secondary{% elif d.status == 'out_for_delivery' %}primary{% else %}warning{% endif %}">
+                            {{ d.get_status_display }}
+                        </span>
+                    </td>
+
+                    <!-- Payment Information -->
+                    <td style="min-width:220px">
+
+                        {% if d.payment %}
+
+                        <strong>RM{{ d.payment.amount }}</strong>
+                        <br>
+
+                        <small>
+                            {{ d.payment.get_payment_method_display }}
+                        </small>
+
+                        {% if d.payment.transaction_reference %}
+                        <br>
+                        <small class="text-muted">
+                            Ref: {{ d.payment.transaction_reference }}
+                        </small>
+                        {% endif %}
+
+                        <br>
+
+                        <span class="badge text-bg-{% if d.payment.payment_status == 'paid' %}success{% elif d.payment.payment_status == 'failed' %}danger{% else %}warning{% endif %}">
+                            {{ d.payment.get_payment_status_display }}
+                        </span>
+
+                        {% if d.payment.payment_date %}
+                        <br>
+                        <small class="text-muted">
+                            {{ d.payment.payment_date|date:'d M Y, H:i' }}
+                        </small>
+                        {% endif %}
+
+                        {% if d.payment.received_by %}
+                        <br>
+                        <small class="text-muted">
+                            Received by: {{ d.payment.received_by.username }}
+                        </small>
+                        {% endif %}
+
+                        {% if d.payment.payment_status == 'pending' and d.status != 'cancelled' %}
+
+                        <form method="post"
+                              action="{% url 'delivery:admin_payment_update' d.pk %}"
+                              class="mt-2">
+
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                    name="payment_status"
+                                    value="paid"
+                                    class="btn btn-sm btn-success mb-1"
+                                    onclick="return confirm('Confirm that this payment has been received?')">
+                                Mark Paid
+                            </button>
+
+                            <button type="submit"
+                                    name="payment_status"
+                                    value="failed"
+                                    class="btn btn-sm btn-outline-danger"
+                                    onclick="return confirm('Mark this payment as Failed?')">
+                                Mark Failed
+                            </button>
+
+                        </form>
+
+                        {% endif %}
+
+                        {% else %}
+
+                        <span class="text-muted">
+                            No payment record
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <!-- Delivery Update -->
+                    <td style="min-width:200px">
+
+                        {% if d.status != 'cancelled' and d.status != 'delivered' %}
+
+                        <form method="post"
+                              action="{% url 'delivery:admin_update' d.pk %}">
+
+                            {% csrf_token %}
+
+                            <select name="status"
+                                    class="form-select form-select-sm mb-1">
+
+                                {% for value,label in statuses %}
+                                <option value="{{ value }}"
+                                    {% if d.status == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endfor %}
+
+                            </select>
+
+                            <input name="admin_note"
+                                   class="form-control form-control-sm mb-1"
+                                   placeholder="Optional update note"
+                                   value="{{ d.admin_note }}">
+
+                            <button class="btn btn-sm btn-primary">
+                                Update
+                            </button>
+
+                        </form>
+
+                        {% else %}
+
+                        —
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="6"
+                        class="text-center text-muted py-4">
+                        No delivery requests.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+    </div>
+</div>
+
 {% endblock %}

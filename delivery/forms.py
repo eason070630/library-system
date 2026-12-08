@@ -1,6 +1,7 @@
+
 from django import forms
 from library_system.formstyle import BootstrapFormMixin
-from .models import DeliveryAddress, DeliveryRequest
+from .models import DeliveryAddress, DeliveryRequest, DeliveryPayment
 from borrowing.models import Loan
 
 
@@ -23,6 +24,7 @@ class DeliveryAddressForm(BootstrapFormMixin, forms.ModelForm):
 
 
 class DeliveryRequestForm(BootstrapFormMixin, forms.Form):
+
     loan = forms.ModelChoiceField(
         queryset=Loan.objects.none(),
         empty_label='-- Select a borrowed book --'
@@ -31,6 +33,21 @@ class DeliveryRequestForm(BootstrapFormMixin, forms.Form):
     address = forms.ModelChoiceField(
         queryset=DeliveryAddress.objects.none(),
         empty_label='-- Select delivery address --'
+    )
+
+    payment_method = forms.ChoiceField(
+        choices=DeliveryPayment.PAYMENT_METHOD_CHOICES,
+        widget=forms.RadioSelect,
+        label='Payment Method'
+    )
+
+    transaction_reference = forms.CharField(
+        required=False,
+        max_length=100,
+        label='Transaction Reference',
+        widget=forms.TextInput(attrs={
+            'placeholder': 'Enter your transfer reference (if applicable)'
+        })
     )
 
     def __init__(self, *args, member=None, **kwargs):
@@ -56,3 +73,17 @@ class DeliveryRequestForm(BootstrapFormMixin, forms.Form):
         self.fields['address'].queryset = DeliveryAddress.objects.filter(
             member=member
         )
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        payment_method = cleaned_data.get('payment_method')
+        transaction_reference = cleaned_data.get('transaction_reference', '').strip()
+
+        if payment_method == DeliveryPayment.ONLINE_TRANSFER and not transaction_reference:
+            self.add_error(
+                'transaction_reference',
+                'Please enter your online transfer reference.'
+            )
+
+        return cleaned_data

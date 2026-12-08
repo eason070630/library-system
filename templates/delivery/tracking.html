@@ -1,6 +1,173 @@
+
 {% extends 'base.html' %}
+
 {% block title %}My Book Deliveries · Library System{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3"><div><h1 class="h3">My Book Deliveries</h1><p class="text-muted mb-0">Track delivery progress for your borrowed books.</p></div><div><a class="btn btn-outline-primary" href="{% url 'delivery:addresses' %}">Manage Addresses</a> <a class="btn btn-primary" href="{% url 'delivery:request' %}">Request Delivery</a></div></div>
-<div class="row g-3">{% for d in deliveries %}<div class="col-lg-6"><div class="card h-100"><div class="card-body"><div class="d-flex justify-content-between"><h5>{{ d.loan.book.title }}</h5><span class="badge text-bg-{% if d.status == 'delivered' %}success{% elif d.status == 'cancelled' %}secondary{% elif d.status == 'out_for_delivery' %}primary{% else %}warning{% endif %}">{{ d.get_status_display }}</span></div><p class="small text-muted mb-1">Tracking: {{ d.tracking_number }}</p><p class="mb-1"><strong>Recipient:</strong> {{ d.recipient_name }} ({{ d.phone }})</p><p><strong>Address:</strong> {{ d.full_address }}</p>{% if d.admin_note %}<p class="small text-muted"><strong>Library update:</strong> {{ d.admin_note }}</p>{% endif %}<p class="small text-muted mb-2">Requested {{ d.requested_at|date:'d M Y, H:i' }}{% if d.dispatched_at %} · Dispatched {{ d.dispatched_at|date:'d M Y, H:i' }}{% endif %}{% if d.delivered_at %} · Delivered {{ d.delivered_at|date:'d M Y, H:i' }}{% endif %}</p>{% if d.status == 'pending' %}<form method="post" action="{% url 'delivery:cancel' d.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" onclick="return confirm('Cancel this delivery request?')">Cancel Request</button></form>{% endif %}</div></div></div>{% empty %}<div class="col-12"><div class="alert alert-info">You have not requested any book deliveries yet.</div></div>{% endfor %}</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3">My Book Deliveries</h1>
+        <p class="text-muted mb-0">
+            Track delivery progress for your borrowed books.
+        </p>
+    </div>
+
+    <div>
+        <a class="btn btn-outline-primary"
+           href="{% url 'delivery:addresses' %}">
+            Manage Addresses
+        </a>
+
+        <a class="btn btn-primary"
+           href="{% url 'delivery:request' %}">
+            Request Delivery
+        </a>
+    </div>
+</div>
+
+<div class="row g-3">
+
+    {% for d in deliveries %}
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+
+            <div class="card-body">
+
+                <!-- Delivery Information -->
+                <div class="d-flex justify-content-between">
+                    <h5>{{ d.loan.book.title }}</h5>
+
+                    <span class="badge text-bg-{% if d.status == 'delivered' %}success{% elif d.status == 'cancelled' %}secondary{% elif d.status == 'out_for_delivery' %}primary{% else %}warning{% endif %}">
+                        {{ d.get_status_display }}
+                    </span>
+                </div>
+
+                <p class="small text-muted mb-1">
+                    Tracking: {{ d.tracking_number }}
+                </p>
+
+                <p class="mb-1">
+                    <strong>Recipient:</strong>
+                    {{ d.recipient_name }} ({{ d.phone }})
+                </p>
+
+                <p>
+                    <strong>Address:</strong>
+                    {{ d.full_address }}
+                </p>
+
+                {% if d.admin_note %}
+                <p class="small text-muted">
+                    <strong>Library update:</strong>
+                    {{ d.admin_note }}
+                </p>
+                {% endif %}
+
+                <p class="small text-muted mb-2">
+                    Requested {{ d.requested_at|date:'d M Y, H:i' }}
+
+                    {% if d.dispatched_at %}
+                    · Dispatched {{ d.dispatched_at|date:'d M Y, H:i' }}
+                    {% endif %}
+
+                    {% if d.delivered_at %}
+                    · Delivered {{ d.delivered_at|date:'d M Y, H:i' }}
+                    {% endif %}
+                </p>
+
+                <hr>
+
+                <!-- Payment Information -->
+                <h6 class="mb-3">
+                    <i class="bi bi-credit-card me-1"></i>
+                    Payment Information
+                </h6>
+
+                {% if d.payment %}
+
+                <div class="bg-light rounded p-3">
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Delivery Fee</span>
+                        <strong>RM{{ d.payment.amount }}</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Payment Method</span>
+                        <strong>{{ d.payment.get_payment_method_display }}</strong>
+                    </div>
+
+                    {% if d.payment.transaction_reference %}
+                    <div class="mb-2">
+                        <span class="text-muted">Transaction Reference:</span>
+                        <br>
+                        <strong>{{ d.payment.transaction_reference }}</strong>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>Payment Status</span>
+
+                        <span class="badge text-bg-{% if d.payment.payment_status == 'paid' %}success{% elif d.payment.payment_status == 'failed' %}danger{% else %}warning{% endif %}">
+                            {{ d.payment.get_payment_status_display }}
+                        </span>
+                    </div>
+
+                    {% if d.payment.payment_date %}
+                    <div class="small text-muted">
+                        Payment Date:
+                        {{ d.payment.payment_date|date:'d M Y, H:i' }}
+                    </div>
+                    {% endif %}
+
+                    {% if d.payment.received_by %}
+                    <div class="small text-muted">
+                        Received By:
+                        {{ d.payment.received_by.username }}
+                    </div>
+                    {% endif %}
+
+                </div>
+
+                {% else %}
+
+                <div class="alert alert-secondary mb-0">
+                    Payment information is not available for this delivery.
+                </div>
+
+                {% endif %}
+
+                <hr>
+
+                <!-- Cancel Delivery -->
+                {% if d.status == 'pending' %}
+                <form method="post"
+                      action="{% url 'delivery:cancel' d.pk %}">
+                    {% csrf_token %}
+
+                    <button class="btn btn-sm btn-outline-danger"
+                            onclick="return confirm('Cancel this delivery request?')">
+                        Cancel Request
+                    </button>
+                </form>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+
+    {% empty %}
+
+    <div class="col-12">
+        <div class="alert alert-info">
+            You have not requested any book deliveries yet.
+        </div>
+    </div>
+
+    {% endfor %}
+
+</div>
+
 {% endblock %}

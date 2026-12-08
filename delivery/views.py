@@ -7,8 +7,9 @@ Responsibilities:
 - Delivery Cancellation
 - Admin Delivery Updates
 """
-
+from django.utils import timezone
 from django.contrib import messages
+from django.db import transaction
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -17,8 +18,7 @@ from members.models import Member
 from accounts.rights import has_right
 from accounts.audit import log_action
 from .forms import DeliveryAddressForm, DeliveryRequestForm
-from .models import DeliveryAddress, DeliveryRequest
-
+from .models import DeliveryAddress, DeliveryRequest, DeliveryPayment
 
 def _member(request):
     return get_object_or_404(Member, user=request.user)
@@ -74,32 +74,67 @@ def address_delete(request, pk):
     return redirect('delivery:addresses')
 
 
+
 @login_required
 def request_delivery(request):
     member = _member(request)
     form = DeliveryRequestForm(request.POST or None, member=member)
+
     if request.method == 'POST' and form.is_valid():
         loan = form.cleaned_data['loan']
         address = form.cleaned_data['address']
+        payment_method = form.cleaned_data['payment_method']
+        transaction_reference = form.cleaned_data['transaction_reference'].strip()
+
         if DeliveryRequest.objects.filter(loan=loan).exclude(
             status=DeliveryRequest.CANCELLED
         ).exists():
             form.add_error(
-            'loan',
-            'An active delivery request already exists for this borrowed book.'
-        )
-        else:
-            full_address = f'{address.address_line}, {address.postcode} {address.city}, {address.state}'
-            delivery = DeliveryRequest.objects.create(
-                loan=loan, member=member, address=address,
-                recipient_name=address.recipient_name, phone=address.phone,
-                full_address=full_address, delivery_note=address.delivery_note
+                'loan',
+                'An active delivery request already exists for this borrowed book.'
             )
-            log_action('delivery_requested', str(delivery.pk),
-                       f'{member.name}; {loan.book.title}; {delivery.tracking_number}', request=request)
-            messages.success(request, f'Delivery request submitted. Tracking number: {delivery.tracking_number}')
+        else:
+            full_address = (
+                f'{address.address_line}, {address.postcode} '
+                f'{address.city}, {address.state}'
+            )
+
+            with transaction.atomic():
+                delivery = DeliveryRequest.objects.create(
+                    loan=loan,
+                    member=member,
+                    address=address,
+                    recipient_name=address.recipient_name,
+                    phone=address.phone,
+                    full_address=full_address,
+                    delivery_note=address.delivery_note
+                )
+
+                DeliveryPayment.objects.create(
+                    delivery=delivery,
+                    amount=5.00,
+                    payment_method=payment_method,
+                    transaction_reference=transaction_reference,
+                    payment_status=DeliveryPayment.PENDING
+                )
+
+            log_action(
+                'delivery_requested',
+                str(delivery.pk),
+                f'{member.name}; {loan.book.title}; {delivery.tracking_number}',
+                request=request
+            )
+
+            messages.success(
+                request,
+                f'Delivery request submitted. Tracking number: {delivery.tracking_number}. '
+                f'Delivery Fee: RM5.00. Payment status: Pending.'
+            )
+
             return redirect('delivery:tracking')
+
     return render(request, 'delivery/request.html', {'form': form})
+
 
 
 @login_required
@@ -154,4 +189,52 @@ def admin_update(request, pk):
         messages.success(request, 'Delivery status updated.')
     else:
         messages.error(request, 'Invalid delivery status update.')
+    return redirect('delivery:admin_list')
+
+
+@require_POST
+@login_required
+def admin_payment_update(request, pk):
+    if not has_right(request.user, 'delivery.manage'):
+        from django.http import HttpResponseForbidden
+        return HttpResponseForbidden(
+            'You do not have permission to manage deliveries.'
+        )
+
+    payment = get_object_or_404(
+        DeliveryPayment.objects.select_related('delivery'),
+        delivery_id=pk
+    )
+
+    new_status = request.POST.get('payment_status')
+
+    if payment.payment_status != DeliveryPayment.PENDING:
+        messages.error(request, 'This payment has already been processed.')
+
+    elif new_status not in [DeliveryPayment.PAID, DeliveryPayment.FAILED]:
+        messages.error(request, 'Invalid payment status.')
+
+    elif (
+        payment.delivery.status == DeliveryRequest.CANCELLED
+        and new_status == DeliveryPayment.PAID
+    ):
+        messages.error(
+            request,
+            'Payment cannot be marked as Paid because this delivery was cancelled.'
+        )
+
+    else:
+        payment.payment_status = new_status
+
+        if new_status == DeliveryPayment.PAID:
+            payment.payment_date = timezone.now()
+            payment.received_by = request.user
+
+        payment.save()
+
+        messages.success(
+            request,
+            f'Payment for Delivery #{pk} updated to {new_status.title()}.'
+        )
+
     return redirect('delivery:admin_list')
