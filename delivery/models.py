@@ -37,10 +37,10 @@ class DeliveryRequest(models.Model):
     ]
 
     loan = models.ForeignKey(
-    'borrowing.Loan',
-    on_delete=models.PROTECT,
-    related_name='delivery_requests'
-)   
+        'borrowing.Loan',
+        on_delete=models.PROTECT,
+        related_name='delivery_requests'
+    )
     member = models.ForeignKey('members.Member', on_delete=models.PROTECT, related_name='delivery_requests')
     address = models.ForeignKey(DeliveryAddress, on_delete=models.PROTECT, related_name='delivery_requests')
     recipient_name = models.CharField(max_length=100)

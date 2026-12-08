@@ -81,8 +81,13 @@ def request_delivery(request):
     if request.method == 'POST' and form.is_valid():
         loan = form.cleaned_data['loan']
         address = form.cleaned_data['address']
-        if DeliveryRequest.objects.filter(loan=loan).exists():
-            form.add_error('loan', 'A delivery request already exists for this borrowed book.')
+        if DeliveryRequest.objects.filter(loan=loan).exclude(
+            status=DeliveryRequest.CANCELLED
+        ).exists():
+            form.add_error(
+            'loan',
+            'An active delivery request already exists for this borrowed book.'
+        )
         else:
             full_address = f'{address.address_line}, {address.postcode} {address.city}, {address.state}'
             delivery = DeliveryRequest.objects.create(
