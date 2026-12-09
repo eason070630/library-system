@@ -51,12 +51,37 @@ def make_payment(request):
                 payment = form.save(commit=False)
                 payment.member = member
                 payment.amount = amount
+               
+# Online payment is automatically completed.
+# Cash payment still requires admin verification.
+            if payment.method in [
+                PaymentTransaction.ONLINE,
+                PaymentTransaction.EWALLET,
+                PaymentTransaction.CARD
+            ]:
+                payment.status = PaymentTransaction.PAID
+            else:
                 payment.status = PaymentTransaction.PENDING
-                payment.save()
-                log_action('member_payment_created', str(payment.pk),
-                           f'{member.name}; RM {amount}; {payment.get_method_display()}', request=request)
-                messages.success(request, 'Payment request submitted. Your receipt will be available after the payment is verified by the library.')
-                return redirect('payments:history')
+
+            payment.save()
+
+            log_action(
+                'member_payment_created',
+                str(payment.pk),
+                f'{member.name}; RM {amount}; {payment.get_method_display()}; {payment.status}',
+                request=request
+            )
+
+            if payment.status == PaymentTransaction.PAID:
+                messages.success(request, 'Online payment successful! Your receipt is ready.')
+                return redirect('payments:receipt', pk=payment.pk)
+
+            messages.success(
+                request,
+                'Cash payment request submitted. Please wait for library verification.'
+            )
+            return redirect('payments:history')
+
     return render(request, 'payments/make_payment.html', {'form': form})
 
 
