@@ -110,12 +110,22 @@ def request_delivery(request):
                     delivery_note=address.delivery_note
                 )
 
+                # Online Transfer is automatically marked as Paid.
+# Cash payment still requires admin verification.
+                if payment_method == DeliveryPayment.ONLINE_TRANSFER:
+                    payment_status = DeliveryPayment.PAID
+                    payment_date = timezone.now()
+                else:
+                    payment_status = DeliveryPayment.PENDING
+                    payment_date = None
+
                 DeliveryPayment.objects.create(
                     delivery=delivery,
                     amount=5.00,
                     payment_method=payment_method,
                     transaction_reference=transaction_reference,
-                    payment_status=DeliveryPayment.PENDING
+                    payment_status=payment_status,
+                    payment_date=payment_date
                 )
 
             log_action(
@@ -128,9 +138,8 @@ def request_delivery(request):
             messages.success(
                 request,
                 f'Delivery request submitted. Tracking number: {delivery.tracking_number}. '
-                f'Delivery Fee: RM5.00. Payment status: Pending.'
+                f'Delivery Fee: RM5.00. Payment status: {payment_status.title()}.'
             )
-
             return redirect('delivery:tracking')
 
     return render(request, 'delivery/request.html', {'form': form})
