@@ -21,7 +21,7 @@ from categories.models import Book, Category
 from members.models import Member
 from .forms import CheckoutForm, RenewalForm, ReturnForm, FinePaymentForm, BorrowRequestForm
 from .models import Loan, FinePayment, BorrowRequest
-
+from django.contrib.auth.decorators import login_required
 
 def active_loans(request):
     q = request.GET.get('q', '').strip()
@@ -207,6 +207,75 @@ def my_loans(request):
     loans = Loan.objects.filter(member=member).select_related('book').prefetch_related('payments')
     requests = BorrowRequest.objects.filter(member=member).select_related('book')
     return render(request, 'borrowing/my_loans.html', {'member': member, 'loans': loans, 'requests': requests})
+
+@require_POST
+@login_required
+def cancel_my_request(request, pk):
+    member = _current_member(request)
+
+    borrow_request = get_object_or_404(
+        BorrowRequest,
+        pk=pk,
+        member=member
+    )
+
+    if borrow_request.status == BorrowRequest.PENDING:
+        borrow_request.status = BorrowRequest.REJECTED
+        borrow_request.review_note = 'Cancelled by member.'
+        borrow_request.save(update_fields=['status', 'review_note'])
+
+        log_action(
+            'borrow_request_cancelled',
+            str(borrow_request.pk),
+            f'{member.name}: {borrow_request.book.title}',
+            request=request
+        )
+
+        messages.success(request, 'Borrowing request cancelled.')
+    else:
+        messages.error(
+            request,
+            'Only pending borrowing requests can be cancelled.'
+        )
+
+    return redirect('borrowing:my_loans')
+
+
+@require_POST
+@login_required
+def delete_my_request(request, pk):
+    member = _current_member(request)
+
+    borrow_request = get_object_or_404(
+        BorrowRequest,
+        pk=pk,
+        member=member
+    )
+
+    if borrow_request.status in [
+        BorrowRequest.PENDING,
+        BorrowRequest.REJECTED
+    ]:
+        request_id = borrow_request.pk
+        book_title = borrow_request.book.title
+
+        borrow_request.delete()
+
+        log_action(
+            'borrow_request_deleted',
+            str(request_id),
+            f'{member.name}: {book_title}',
+            request=request
+        )
+
+        messages.success(request, 'Borrowing request deleted.')
+    else:
+        messages.error(
+            request,
+            'Approved borrowing requests cannot be deleted.'
+        )
+
+    return redirect('borrowing:my_loans')
 
 
 def request_list(request):

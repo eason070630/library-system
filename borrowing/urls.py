@@ -12,6 +12,8 @@ urlpatterns = [
     path('fine-report/', views.fine_report, name='fine_report'),
     path('my/borrow/', views.member_borrow, name='member_borrow'),
     path('my/loans/', views.my_loans, name='my_loans'),
+    path('my/loans/<int:pk>/cancel/',views.cancel_my_request,name='cancel_my_request'),
+    path('my/loans/<int:pk>/delete/',views.delete_my_request,name='delete_my_request'),
     path('requests/', views.request_list, name='request_list'),
     path('requests/<int:pk>/review/', views.review_request, name='review_request'),
 ]
