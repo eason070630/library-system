@@ -5,6 +5,7 @@
 
 {% block content %}
 
+<!-- Page Header -->
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div>
         <h1 class="h3 page-title mb-1">My Loans &amp; Requests</h1>
@@ -14,16 +15,22 @@
     </div>
 
     <a class="btn btn-primary" href="{% url 'borrowing:member_borrow' %}">
-        <i class="bi bi-plus-lg me-1"></i>Borrow a Book
+        <i class="bi bi-plus-lg me-1"></i>
+        Borrow a Book
     </a>
 </div>
 
+
 <!-- My Borrow Requests -->
 <div class="card mb-4">
-    <div class="card-header fw-semibold">My Borrow Requests</div>
+
+    <div class="card-header fw-semibold">
+        My Borrow Requests
+    </div>
 
     <div class="table-responsive">
         <table class="table table-hover mb-0">
+
             <thead>
                 <tr>
                     <th>Book</th>
@@ -35,110 +42,167 @@
             </thead>
 
             <tbody>
-                {% for item in requests %}
-                <tr>
-                    <td>{{ item.book.title }}</td>
 
-                    <td>{{ item.requested_at|date:'d M Y, H:i' }}</td>
+                {% for item in requests %}
+
+                <tr>
 
                     <td>
+                        {{ item.book.title }}
+                    </td>
+
+                    <td>
+                        {{ item.requested_at|date:'d M Y, H:i' }}
+                    </td>
+
+                    <td>
+
                         {% if item.status == 'rejected' and item.review_note == 'Cancelled by member.' %}
-                            <span class="badge text-bg-secondary">Cancelled</span>
+
+                            <span class="badge text-bg-secondary">
+                                Cancelled
+                            </span>
+
                         {% else %}
+
                             <span class="badge text-bg-{% if item.status == 'approved' %}success{% elif item.status == 'rejected' %}danger{% else %}warning{% endif %}">
                                 {{ item.get_status_display }}
                             </span>
-                        {% endif %}
-                    </td>
 
-                    <td>{{ item.review_note|default:'—' }}</td>
+                        {% endif %}
+
+                    </td>
 
                     <td>
+                        {{ item.review_note|default:'—' }}
+                    </td>
+
+                    <td>
+
                         {% if item.status == 'pending' %}
-                            <div class="d-flex gap-2">
-                                <form method="POST"
-                                      action="{% url 'borrowing:cancel_my_request' item.pk %}"
-                                      onsubmit="return confirm('Are you sure you want to cancel this borrowing request?');">
-                                    {% csrf_token %}
-                                    <button type="submit" class="btn btn-sm btn-warning">
-                                        Cancel
-                                    </button>
-                                </form>
 
-                                <form method="POST"
-                                      action="{% url 'borrowing:delete_my_request' item.pk %}"
-                                      onsubmit="return confirm('Are you sure you want to permanently delete this request?');">
-                                    {% csrf_token %}
-                                    <button type="submit" class="btn btn-sm btn-danger">
-                                        Delete
-                                    </button>
-                                </form>
-                            </div>
-
-                        {% elif item.status == 'rejected' %}
                             <form method="POST"
-                                  action="{% url 'borrowing:delete_my_request' item.pk %}"
-                                  onsubmit="return confirm('Are you sure you want to permanently delete this request?');">
+                                  action="{% url 'borrowing:cancel_my_request' item.pk %}"
+                                  onsubmit="return confirm('Are you sure you want to cancel this borrowing request?');">
+
                                 {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-danger">
-                                    Delete
+
+                                <button type="submit" class="btn btn-sm btn-warning">
+                                    <i class="bi bi-x-circle me-1"></i>
+                                    Cancel Request
                                 </button>
+
                             </form>
 
-                        {% elif item.status == 'approved' %}
-                            <span class="text-muted">—</span>
+                        {% else %}
+
+                            <span class="text-muted">
+                                —
+                            </span>
+
                         {% endif %}
+
                     </td>
+
                 </tr>
 
                 {% empty %}
+
                 <tr>
                     <td colspan="5" class="text-center text-muted py-4">
                         No borrow requests yet.
                     </td>
                 </tr>
+
                 {% endfor %}
+
             </tbody>
+
         </table>
     </div>
+
 </div>
+
 
 <!-- My Loan Records -->
 <div class="card">
-    <div class="card-header fw-semibold">My Loan Records</div>
+
+    <div class="card-header fw-semibold">
+        My Loan Records
+    </div>
 
     <div class="table-responsive">
+
         <table class="table table-hover mb-0">
+
             <thead>
                 <tr>
                     <th>Book</th>
                     <th>Checkout</th>
-                    <th>Due date</th>
+                    <th>Due Date</th>
                     <th>Status</th>
                     <th>Fine</th>
                 </tr>
             </thead>
 
             <tbody>
+
                 {% for loan in loans %}
+
                 <tr>
-                    <td>{{ loan.book.title }}</td>
-                    <td>{{ loan.checkout_date|date:'d M Y' }}</td>
-                    <td>{{ loan.due_date|date:'d M Y' }}</td>
-                    <td>{{ loan.get_status_display }}</td>
-                    <td>RM {{ loan.outstanding_fine|floatformat:2 }}</td>
+
+                    <td>
+                        {{ loan.book.title }}
+                    </td>
+
+                    <td>
+                        {{ loan.checkout_date|date:'d M Y' }}
+                    </td>
+
+                    <td>
+                        {{ loan.due_date|date:'d M Y' }}
+                    </td>
+
+                    <td>
+
+                        {% if loan.status == 'active' %}
+                            <span class="badge text-bg-success">
+                                {{ loan.get_status_display }}
+                            </span>
+
+                        {% elif loan.status == 'returned' %}
+                            <span class="badge text-bg-secondary">
+                                {{ loan.get_status_display }}
+                            </span>
+
+                        {% else %}
+                            {{ loan.get_status_display }}
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+                        RM {{ loan.outstanding_fine|floatformat:2 }}
+                    </td>
+
                 </tr>
 
                 {% empty %}
+
                 <tr>
                     <td colspan="5" class="text-center text-muted py-4">
                         No loan records yet.
                     </td>
                 </tr>
+
                 {% endfor %}
+
             </tbody>
+
         </table>
+
     </div>
+
 </div>
 
 {% endblock %}

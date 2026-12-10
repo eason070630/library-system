@@ -241,41 +241,7 @@ def cancel_my_request(request, pk):
     return redirect('borrowing:my_loans')
 
 
-@require_POST
-@login_required
-def delete_my_request(request, pk):
-    member = _current_member(request)
 
-    borrow_request = get_object_or_404(
-        BorrowRequest,
-        pk=pk,
-        member=member
-    )
-
-    if borrow_request.status in [
-        BorrowRequest.PENDING,
-        BorrowRequest.REJECTED
-    ]:
-        request_id = borrow_request.pk
-        book_title = borrow_request.book.title
-
-        borrow_request.delete()
-
-        log_action(
-            'borrow_request_deleted',
-            str(request_id),
-            f'{member.name}: {book_title}',
-            request=request
-        )
-
-        messages.success(request, 'Borrowing request deleted.')
-    else:
-        messages.error(
-            request,
-            'Approved borrowing requests cannot be deleted.'
-        )
-
-    return redirect('borrowing:my_loans')
 
 
 def request_list(request):
@@ -287,6 +253,30 @@ def request_list(request):
         status = ''
     return render(request, 'borrowing/request_list.html', {'requests': requests, 'status': status})
 
+@require_POST
+@login_required
+def delete_borrow_request(request, pk):
+    if not has_right(request.user, 'borrowing.manage'):
+        messages.error(request, 'You do not have permission to delete borrow requests.')
+        return redirect('borrowing:request_list')
+
+    borrow_request = get_object_or_404(BorrowRequest, pk=pk)
+
+    request_id = borrow_request.pk
+    member_name = borrow_request.member.name
+    book_title = borrow_request.book.title
+
+    borrow_request.delete()
+
+    log_action(
+        'borrow_request_deleted',
+        str(request_id),
+        f'{member_name}: {book_title}',
+        request=request
+    )
+
+    messages.success(request, 'Borrow request deleted successfully.')
+    return redirect('borrowing:request_list')
 
 @require_POST
 def review_request(request, pk):
