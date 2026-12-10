@@ -6,7 +6,7 @@ Responsibilities:
 - Return Records
 - Fine Management
 """
-
+from accounts.rights import has_right
 from datetime import timedelta
 from decimal import Decimal
 from django.contrib import messages
